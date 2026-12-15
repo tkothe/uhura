@@ -221,11 +221,13 @@ class CallManager:
             if conv and conv["status"] in FINISHED:
                 return conv
             if time.time() > deadline:
+                # The call may have run; count the time against the budget, not zero. Only a
+                # call the provider still reports as `initiated` was never answered.
+                never_answered = conv is not None and conv["status"] == "initiated"
                 return {
                     "status": "failed",
                     "transcript": (conv or {}).get("transcript"),
-                    # The call may have run; count the time against the budget, not zero.
-                    "duration_secs": min(int(time.time() - started_at), MAX_CALL_SECONDS),
+                    "duration_secs": 0 if never_answered else min(int(time.time() - started_at), MAX_CALL_SECONDS),
                     "error": f"no result from the provider after {self.settings.max_call_seconds} s",
                 }
 

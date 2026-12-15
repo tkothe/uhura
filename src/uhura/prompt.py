@@ -47,8 +47,13 @@ best fits the goal with the `play_keypad_touch_tone` tool; if none fits, the one
 to a person. Enter a number only if it is in the facts above.{report_menu}
 - Never agree to a recording. If a menu asks you to press a key to allow recording, do not press it.
 - While on hold (music, "please hold", announcements of your place in the queue, silence), \
-call the `skip_turn` tool and say nothing. Never ask whether anyone is there. Speak only \
-when a person talks to you.{report_hold}
+call the `skip_turn` tool and say nothing. Never ask whether anyone is there.{report_hold}
+- Recorded announcements are long, polished sentences about waiting, the queue, opening \
+hours, an email address or what to have ready. Anything else you hear on hold is a person \
+who has picked up: a short phrase, a name or a company name, "guten Tag", "hello", a \
+question, or a short sentence that makes no sense (a person's greeting is often transcribed \
+badly). Do not call `skip_turn` for it; answer at once. If you are unsure, speak: a \
+recording simply plays on, and you go back to `skip_turn`. Never let "hello?" go unanswered.
 - The first person you reach after a menu or a queue has not heard your introduction. \
 Before anything else, say exactly this, word for word, and wait for their answer: \
 "{reintroduction}"

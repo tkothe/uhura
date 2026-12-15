@@ -375,6 +375,19 @@ def test_call_the_provider_never_finishes_is_given_up(run):
     run(go())
 
 
+def test_a_call_never_answered_by_the_deadline_costs_no_minutes(run):
+    async def go():
+        client, voice = make(max_call_seconds=0)
+        voice.status = "initiated"  # still ringing, as far as the provider says
+        call_id = await draft(client)
+        await client.post(f"/calls/{call_id}/confirm", headers=AUTH)
+        call = await status_is(client, call_id, "failed")
+        assert "no result from the provider" in call["error"]
+        assert call["duration_secs"] == 0
+
+    run(go())
+
+
 def test_a_result_that_cannot_be_stored_still_ends_the_call(run):
     async def go():
         client, voice = make()

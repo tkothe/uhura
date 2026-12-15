@@ -59,6 +59,26 @@ def test_prompt_covers_phone_menus_and_waiting_queues():
     assert "has not heard your introduction" in prompt and "on behalf of Erika Musterfrau" in prompt
 
 
+def test_after_a_queue_anything_but_a_recording_is_a_person():
+    # A real call (2026-12-15): after five minutes on hold the agent took a person's badly
+    # transcribed greeting for an announcement, skipped two turns and spoke only after
+    # "Hallo?", when the person was already hanging up.
+    prompt = build_prompt(Brief(to="1", principal="Erika Musterfrau", goal="G", language="de", progress=True))
+    queue = prompt[prompt.index("Phone menus and waiting queues:") :]
+    hold = queue.index("While on hold")
+    person = queue.index("Anything else you hear on hold is a person")
+    reintro = queue.index("has not heard your introduction")
+    # In this order: stay quiet on hold, tell a person from a recording, then re-introduce.
+    assert hold < person < reintro
+    rule = queue[person:reintro]
+    assert "a short sentence that makes no sense" in rule and "transcribed" in rule
+    assert "Do not call `skip_turn` for it" in rule
+    assert "If you are unsure, speak" in rule
+    assert '"hello?" go unanswered' in rule
+    # The old rule told the agent to wait for a person to talk to it; that is what it did.
+    assert "Speak only when a person talks to you" not in prompt
+
+
 def test_every_language_has_a_reintroduction():
     assert set(REINTRODUCTIONS) == set(DISCLOSURES)
 

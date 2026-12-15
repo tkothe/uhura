@@ -32,7 +32,7 @@ flowchart LR
 | `dialling` | Confirmed; waiting for ElevenLabs to accept the call | `in_progress`, `failed` |
 | `in_progress` | Dialled; the service polls ElevenLabs for the result | `done`, `failed` |
 | `done` | Finished; transcript and duration stored | |
-| `failed` | Could not be started, or the provider reported failure, or no result arrived within `max_call_seconds` | |
+| `failed` | Could not be started, was not answered, was busy or could not be connected, or the provider reported failure, or no result arrived within `max_call_seconds` | |
 
 After a restart the service resumes polling for calls that were `in_progress` and puts
 `rehearsing` calls back to `draft`. A call that was `dialling` is marked `failed`: it may
@@ -110,7 +110,15 @@ never to agree to a recording, to stay silent on hold instead of asking whether 
 is there, and to say a fixed re-introduction (`REINTRODUCTIONS` in `disclosures.py`,
 with the brief's `topic`) word for word to the first person it reaches. The wording is
 fixed in code and shown in the draft; that the agent says it is a prompt rule, not
-enforced by code. Silence of more than 10 seconds is billed at 5% of
+enforced by code.
+
+Telling a person from a recording is also a prompt rule, and it leans towards speaking:
+on hold, anything that is not a long, polished announcement counts as a person picking
+up, including a short sentence that makes no sense, because a greeting after a queue is
+often transcribed badly. Speaking once into a recording costs nothing; staying silent
+lost a real call (2026-12-15), where the person hung up after two skipped greetings and
+an unanswered "Hallo?". Uhura has no hold state of its own: whether the agent is on hold
+exists only in the conversation, so there is nothing for code to enforce here. Silence of more than 10 seconds is billed at 5% of
 the per-minute rate, so waiting quietly costs little; the agent's maximum call length is
 20 minutes to leave room for queues.
 

@@ -173,3 +173,41 @@ def test_text_session_translates_the_websocket_protocol():
         {"type": "tool_used", "name": "final_check", "ok": True},
     ]
     assert socket.sent == [{"type": "user_message", "text": "Hallo"}, {"type": "pong", "event_id": 7}]
+
+
+def conversation(status, call_result, **metadata):
+    """A phone conversation as ElevenLabs reports it, with `phone_call.call_result`."""
+    phone_call = {"direction": "outbound", "type": "twilio", "call_result": call_result}
+    return {"status": status, "transcript": [], "metadata": {"phone_call": phone_call, **metadata}}
+
+
+def test_an_unanswered_call_is_failed_although_the_status_stays_initiated():
+    # As ElevenLabs reported a German landline that did not pick up (2026-12-01): status
+    # `initiated` for good, duration 0, the outcome only in `call_result`.
+    body = conversation("initiated", "no_answer", call_duration_secs=0, cost=0, termination_reason="")
+    conv = asyncio.run(client_with(lambda request: httpx.Response(200, json=body)).get_conversation("conv_9"))
+    assert conv["status"] == "failed"
+    assert conv["error"] == "the call was not answered"
+    assert conv["duration_secs"] == 0 and conv["transcript"] == []
+
+
+def test_a_call_that_could_not_be_connected_keeps_the_provider_error():
+    # As reported for a call to a landline on 2026-11-20.
+    error = {"code": 404, "reason": None, "error_type": "call_initialization_error"}
+    body = conversation("initiated", "failed", call_duration_secs=0, error=error)
+    conv = asyncio.run(client_with(lambda request: httpx.Response(200, json=body)).get_conversation("conv_9"))
+    assert conv["status"] == "failed"
+    assert conv["error"] == "the call could not be connected (call_initialization_error (code 404))"
+
+
+def test_a_busy_line_is_failed():
+    body = conversation("initiated", "busy")
+    conv = asyncio.run(client_with(lambda request: httpx.Response(200, json=body)).get_conversation("conv_9"))
+    assert conv["status"] == "failed" and conv["error"] == "the line was busy"
+
+
+def test_a_ringing_or_answered_call_is_left_alone():
+    for status, call_result in [("initiated", None), ("in-progress", "answered"), ("done", "answered")]:
+        body = conversation(status, call_result)
+        conv = asyncio.run(client_with(lambda request, b=body: httpx.Response(200, json=b)).get_conversation("c"))
+        assert conv["status"] == status

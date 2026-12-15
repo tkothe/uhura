@@ -72,9 +72,29 @@ def _error_text(metadata: dict[str, Any]) -> str | None:
     out mid-call: {"code": 1002, "reason": "This request exceeds your quota limit.", …}."""
     error = metadata.get("error")
     if isinstance(error, dict):
-        reason = error.get("reason") or error.get("message") or json.dumps(error)
+        reason = error.get("reason") or error.get("message") or error.get("error_type") or json.dumps(error)
         error = f"{reason} (code {error['code']})" if error.get("code") is not None else reason
     return str(error) if error else metadata.get("termination_reason")
+
+
+# How a phone call ended without anyone to talk to. ElevenLabs leaves such a conversation at
+# status `initiated` for good and says what happened only in `phone_call.call_result`
+# (seen for `no_answer` and `failed`, 2026-12-01; `busy` is in the API schema).
+UNCONNECTED = {
+    "no_answer": "the call was not answered",
+    "busy": "the line was busy",
+    "failed": "the call could not be connected",
+}
+
+
+def _unconnected(body: dict[str, Any]) -> str | None:
+    """Why a phone call never connected, as text, or None if it did or still may."""
+    metadata = body.get("metadata") or {}
+    result = (metadata.get("phone_call") or {}).get("call_result")
+    if body.get("status") in ("done", "failed") or result not in UNCONNECTED:
+        return None
+    detail = _error_text(metadata)
+    return f"{UNCONNECTED[result]} ({detail})" if detail else UNCONNECTED[result]
 
 
 def _cost(metadata: dict[str, Any]) -> dict[str, Any] | None:
@@ -168,6 +188,14 @@ class ElevenLabsClient:
         resp.raise_for_status()
         body = resp.json()
         metadata = body.get("metadata") or {}
+        if unconnected := _unconnected(body):
+            return {
+                "status": "failed",
+                "transcript": [],
+                "duration_secs": metadata.get("call_duration_secs") or 0,
+                "error": unconnected,
+                "cost": _cost(metadata),
+            }
         return {
             "status": body.get("status"),
             "transcript": [
