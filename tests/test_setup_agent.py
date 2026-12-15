@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -234,3 +235,14 @@ def test_api_errors_name_the_request():
 def test_setup_tools_refuses_a_weak_tool_secret():
     with pytest.raises(SetupError, match="tool secret"):
         setup_tools(settings(tool_secret="change-me-too"), "https://uhura.example")
+
+
+def test_every_tool_fits_through_the_ngrok_policy():
+    # ngrok-policy.yml lets only POST /agent-tools/* through; a tool elsewhere would be
+    # cut off by the tunnel.
+    policy = (Path(__file__).parent.parent / "ngrok-policy.yml").read_text()
+    assert "req.method == 'POST' && req.url.path.startsWith('/agent-tools/')" in policy
+    for tool in tool_configs("https://uhura.example", "secret_1", 100):
+        schema = tool["api_schema"]
+        assert schema["method"] == "POST"
+        assert schema["url"].startswith("https://uhura.example/agent-tools/")

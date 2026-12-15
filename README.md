@@ -164,6 +164,11 @@ uv run ruff check .    # lint
 uv run ruff format .   # format
 ```
 
+Releases are tagged `vX.Y.Z` and listed under [GitHub Releases](https://github.com/tkothe/uhura/releases),
+with the changes in each release's notes. Until 1.0, a release with a new feature raises
+the minor version and one with only fixes the patch version. `uhura --version` shows the
+installed version; the API reports it in `/openapi.json`.
+
 ## The name
 
 Lieutenant Nyota Uhura is the communications officer of the USS Enterprise in *Star Trek*,

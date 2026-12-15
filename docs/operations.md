@@ -8,7 +8,7 @@ Three things must be running before a call or rehearsal:
 
 ```sh
 uv run uhura serve          # 1. the service, on http://127.0.0.1:8787
-ngrok http 8787             # 2. the tunnel that lets ElevenLabs reach the service
+ngrok http 8787 --traffic-policy-file ngrok-policy.yml   # 2. the tunnel for ElevenLabs
 uv run uhura setup-tools    # 3. tell the agent's tools the tunnel's current address
 uv run uhura check          # everything should say ok
 ```
@@ -18,9 +18,13 @@ time. Skipping it does not stop calls, but the agent can then neither ask you qu
 nor receive follow-up instructions, and `uhura check` reports "tools can reach this
 service" as failed.
 
-When you are done, stop ngrok. The tunnel makes the service reachable from the internet;
-its endpoints are protected by the tool secret and the user tokens, but there is no
-reason to leave it open.
+`ngrok-policy.yml` lets only the agent's tools (`POST /agent-tools/*`) and `GET /health`
+through the tunnel; ngrok answers everything else with 404, so the API and `/mcp` cannot
+be reached from the internet. The CLI and MCP clients use `http://127.0.0.1:8787` and
+are not affected. A plain `ngrok http 8787` still works, but exposes the whole service.
+
+When you are done, stop ngrok. The service still checks the tool secret and the user
+tokens behind the policy, but there is no reason to leave the tunnel open.
 
 A hosted instance has a fixed address: run `setup-tools --url …` once and skip the tunnel.
 

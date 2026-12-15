@@ -131,7 +131,7 @@ without dialling, use `uhura rehearse`.
 
 ```sh
 uv run uhura serve                 # terminal 1
-ngrok http 8787                    # terminal 2, laptop only
+ngrok http 8787 --traffic-policy-file ngrok-policy.yml   # terminal 2, laptop only
 uv run uhura setup-tools           # reads the address from the local ngrok tunnel
 # or: uv run uhura setup-tools --url https://uhura.example.org
 ```
@@ -146,13 +146,16 @@ Only `/agent-tools/*` needs to be reachable from the internet. Those endpoints r
 the tool secret; everything else, including the MCP endpoint `/mcp`, requires a user
 token.
 
-**What the tunnel exposes.** A tunnel such as ngrok forwards *everything* on port 8787,
-not only `/agent-tools/*`: the API, `/mcp` and the interactive API docs at `/docs` are
-reachable too. Calls, transcripts and steering need a user token or the tool secret,
-which is why the service refuses to start with weak ones; only `/health`, `/docs` and
-`/openapi.json` answer without one, and they contain no data. Still, stop the tunnel when
-you are not using Uhura, and if you use Uhura only from this machine, connect MCP clients
-to `http://localhost:8787/mcp`, not to the tunnel's address.
+**What the tunnel exposes.** Without a policy, a tunnel such as ngrok forwards
+*everything* on port 8787, not only `/agent-tools/*`: the API, `/mcp` and the interactive
+API docs at `/docs` are reachable too. `ngrok-policy.yml` in the repository narrows that
+to `POST /agent-tools/*` and `GET /health` (which `uhura check` uses to test the tunnel);
+ngrok answers every other request with 404 before it reaches your machine. This is a
+second layer in front of the service, not a replacement: calls, transcripts and steering
+still need a user token or the tool secret, which is why the service refuses to start
+with weak ones. Stop the tunnel when you are not using Uhura, and connect MCP clients to
+`http://localhost:8787/mcp`, not to the tunnel's address. Other tunnels (Cloudflare, a
+reverse proxy on a hosted instance) need the same rule in their own configuration.
 
 **The ngrok inspector.** While ngrok runs, `http://127.0.0.1:4040` lists every request
 that came through the tunnel, with headers and bodies. That is useful to see whether the

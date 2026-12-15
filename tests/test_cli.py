@@ -222,3 +222,15 @@ def test_a_weak_token_keeps_its_owner():
     text, generated = fill_secrets("UHURA_TOKENS=erika:short\nUHURA_TOOL_SECRET=\nUHURA_TOKEN=\n", name="anna")
     assert "UHURA_TOKENS=erika:" in text and "anna" not in text
     assert generated[0] == "a token for 'erika'"
+
+
+def test_version_comes_from_the_package_metadata(capsys):
+    from importlib.metadata import version
+
+    import uhura
+    from uhura.cli import build_parser
+
+    assert uhura.__version__ == version("uhura") != "0.0.0"
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["--version"])
+    assert capsys.readouterr().out.strip() == f"uhura {uhura.__version__}"

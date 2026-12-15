@@ -9,7 +9,7 @@ import sys
 import threading
 import time
 
-from . import phrases
+from . import __version__, phrases
 from .api_client import UhuraClient, UhuraError
 
 ENDED = ("done", "failed")
@@ -288,6 +288,7 @@ def cmd_rehearse(args: argparse.Namespace) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="uhura", description=phrases.OPEN)
+    parser.add_argument("--version", action="version", version=f"uhura {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("serve", help="run the service")

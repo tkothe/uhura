@@ -16,7 +16,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.requests import Request
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from . import mcp_server, phrases
+from . import __version__, mcp_server, phrases
 from .api_client import AsyncUhuraClient
 from .config import Settings, check_secrets
 from .disclosures import UnsupportedLanguage, disclosure, reintroduction, voicemail_message
@@ -401,7 +401,7 @@ def create_app(settings: Settings | None = None, client: VoiceClient | None = No
             yield
         await manager.shutdown()
 
-    app = FastAPI(title="Uhura", description=phrases.OPEN, lifespan=lifespan)
+    app = FastAPI(title="Uhura", description=phrases.OPEN, version=__version__, lifespan=lifespan)
     app.state.manager = manager
 
     def user(authorization: str = Header(default="")) -> str:

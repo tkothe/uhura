@@ -1,0 +1,19 @@
+# ngrok traffic policy for the laptop tunnel:
+#   ngrok http 8787 --traffic-policy-file ngrok-policy.yml
+#
+# ElevenLabs only needs the agent's tools (POST /agent-tools/*), and `uhura check` tests
+# the tunnel with GET /health. Everything else (the API, /mcp, /docs) is answered with
+# 404 by ngrok and never reaches this machine; use it at http://127.0.0.1:8787.
+# This is a second layer: the service still checks the tool secret and user tokens.
+on_http_request:
+  - expressions:
+      - >-
+        !(
+          (req.method == 'POST' && req.url.path.startsWith('/agent-tools/'))
+          || (req.method == 'GET' && req.url.path == '/health')
+        )
+    actions:
+      - type: custom-response
+        config:
+          status_code: 404
+          body: Not Found
